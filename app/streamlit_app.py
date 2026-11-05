@@ -8,6 +8,8 @@ import numpy as np
 DB = Path(__file__).resolve().parents[1] / "data" / "ecobici.duckdb"
 st.set_page_config(page_title="Ecobici CDMX", layout="wide")
 st.title("🚲 Ecobici CDMX")
+horas = st.slider("Rango de horas", 0, 23, (7, 9))
+st.subheader(f"¿Qué estaciones se vacían y cuáles se llenan? ({horas[0]}–{horas[1]} h, entre semana)")
 
 con = duckdb.connect(str(DB), read_only=True)
 
@@ -28,18 +30,19 @@ st.bar_chart(con.sql("""
 
 st.subheader("¿Qué estaciones se vacían y cuáles se llenan? (7–9 am, entre semana)")
 
-df_mapa = con.sql("""
+df_mapa = con.execute("""
     SELECT d.station_id, d.station_name, d.lat, d.lon,
-       sum(a.net_flow) AS flujo
+           sum(a.net_flow) AS flujo
     FROM gold.agg_station_hourly a
     JOIN gold.dim_stations d ON a.station_id = d.station_id
-    WHERE a.hour BETWEEN 7 AND 9
-        AND isodow(a.trip_date) <= 5
+    WHERE a.hour BETWEEN ? AND ?
+      AND isodow(a.trip_date) <= 5
     GROUP BY 1, 2, 3, 4
     ORDER BY flujo
-""").df()
+""", [horas[0], horas[1]]).df()
 
 df_mapa["color"] = np.where(df_mapa["flujo"] < 0, "#d62728cc", "#2ca02ccc")
 df_mapa["size"] = 30 + 5 * np.sqrt(df_mapa["flujo"].abs())
 
 st.map(df_mapa, latitude="lat", longitude="lon", color="color", size="size")
+
