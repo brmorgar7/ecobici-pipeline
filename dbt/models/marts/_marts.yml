@@ -1,0 +1,32 @@
+version: 2
+models:
+  - name: fct_trips
+    description: Un renglón por viaje válido.
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: start_station_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_stations')
+                field: station_id
+              config:
+                severity: warn
+      - name: end_station_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_stations')
+                field: station_id
+              config:
+                severity: warn
+
+  - name: agg_station_hourly
+    description: Flujo neto (llegadas - salidas) por estación, día y hora.
+
+  - name: dim_stations
+    description: Catálogo de estaciones (fuente GBFS). Llave station_id = short_name, el ID que usan los viajes.
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]

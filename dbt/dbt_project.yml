@@ -1,0 +1,16 @@
+name: ecobici
+version: "1.0.0"
+config-version: 2
+profile: ecobici
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  ecobici:
+    staging:
+      +schema: silver
+      +materialized: table
+    marts:
+      +schema: gold
+      +materialized: table

@@ -1,0 +1,7 @@
+duckdb>=1.1
+dbt-duckdb>=1.9,<2
+streamlit>=1.40
+pandas
+langchain>=0.3
+langchain-community>=0.3
+duckdb-engine>=0.13

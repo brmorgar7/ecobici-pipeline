@@ -1,0 +1,39 @@
+version: 2
+models:
+  - name: stg_trips
+    description: Viajes tipados y deduplicados. is_valid = duración entre 1 min y 3 h.
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: started_at
+        data_tests: [not_null]
+      - name: user_gender
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['M', 'F', 'O']
+              config:
+                severity: warn
+
+  - name: stg_stations
+    description: >
+      Catálogo de estaciones del GBFS de Ecobici, limpio. Nombres sin el prefijo
+      "CE-XXX" y sin espacios dobles; coordenadas y capacidad tipadas.
+      Llave station_id = short_name del GBFS.
+    columns:
+      - name: station_id
+        description: short_name del GBFS (texto, conserva ceros a la izquierda). Llave de join con los viajes.
+        data_tests: [unique, not_null]
+      - name: gbfs_station_id
+        description: ID interno del GBFS. Se conserva para cruzar con otros feeds (ej. station_status).
+      - name: station_name
+        description: Nombre de la estación sin el prefijo CE-XXX.
+        data_tests: [not_null]
+      - name: lat
+        description: Latitud (WGS84).
+        data_tests: [not_null]
+      - name: lon
+        description: Longitud (WGS84).
+        data_tests: [not_null]
+      - name: capacity
+        description: Número de anclajes de la estación.
