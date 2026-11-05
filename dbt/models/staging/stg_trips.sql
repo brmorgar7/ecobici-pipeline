@@ -10,7 +10,7 @@ typed as (
         nullif(trim(bici), '')                                   as bike_id,
         nullif(trim(estacion_retiro), '')                        as start_station_id,
         nullif(trim(estacion_arribo), '')                        as end_station_id,
-        upper(nullif(trim(genero_usuario), ''))                  as user_gender,
+        nullif(upper(nullif(trim(genero_usuario), '')), '?')     as user_gender,
         try_cast(edad_usuario as integer)                        as user_age,
         try_strptime(
             trim(fecha_retiro) || ' ' || trim(hora_retiro),
