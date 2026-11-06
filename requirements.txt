@@ -1,5 +1,6 @@
 duckdb>=1.1
 dbt-duckdb>=1.9,<2
 streamlit>=1.40
-pandas
 duckdb-engine>=0.13
+pyspark==4.3.0
+pandas<3
