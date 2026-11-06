@@ -15,3 +15,16 @@ all: bronze silver-gold
 app:
 	streamlit run app/streamlit_app.py
 
+# ===== P2: Spark =====
+.PHONY: download-history spark-bronze test p2
+
+download-history:
+	python ingest/download_history.py --since 2023
+
+spark-bronze:
+	python jobs/bronze_trips.py
+
+test:
+	python -m pytest -v
+
+p2: download-history spark-bronze
