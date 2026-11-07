@@ -30,6 +30,7 @@ def build_spark() -> SparkSession:
         .appName("ecobici-bronze-trips")
         .config("spark.driver.memory", "4g")
         .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
+        .config("spark.sql.session.timeZone", "America/Mexico_City")
         .getOrCreate()
     )
 
@@ -66,8 +67,6 @@ def main() -> None:
     bronze = spark.read.parquet(BRONZE)
     print(f"Total filas en bronze: {bronze.count():,}")
     bronze.groupBy("year", "month").count().orderBy("year", "month").show(60)
-
-    input("Spark UI en http://localhost:4040 — Enter para cerrar...")
     spark.stop()
 
 
