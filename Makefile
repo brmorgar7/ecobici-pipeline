@@ -1,30 +1,40 @@
-.PHONY: setup bronze silver-gold all app agent
+PY := .venv/bin/python
 
+.PHONY: setup bronze silver-gold all app \
+        download-history spark-bronze spark-silver test p2
+
+# ===== Setup =====
 setup:
-	python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+	uv venv --python 3.12
+	uv pip install -r requirements.txt
 
+# ===== P1: DuckDB + dbt =====
 bronze:
-	python ingest/load_bronze.py
-	python ingest/load_stations.py
-	
+	$(PY) ingest/load_bronze.py
+	$(PY) ingest/load_stations.py
+
 silver-gold:
-	cd dbt && dbt build --profiles-dir .
+	cd dbt && ../.venv/bin/dbt build --profiles-dir .
 
 all: bronze silver-gold
 
 app:
-	streamlit run app/streamlit_app.py
+	.venv/bin/streamlit run app/streamlit_app.py
 
 # ===== P2: Spark =====
-.PHONY: download-history spark-bronze test p2
-
 download-history:
-	python ingest/download_history.py --since 2023
+	$(PY) ingest/download_history.py --since 2023
 
 spark-bronze:
-	python jobs/bronze_trips.py
+	$(PY) jobs/bronze_trips.py
+
+spark-silver:
+	$(PY) jobs/silver_trips.py
+
+spark-gold:
+	$(PY) jobs/gold_trips.py
 
 test:
-	python -m pytest -v
+	$(PY) -m pytest -v
 
-p2: download-history spark-bronze
+p2: download-history spark-bronze spark-silver spark-gold
