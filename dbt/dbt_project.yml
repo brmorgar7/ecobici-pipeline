@@ -14,3 +14,6 @@ models:
     marts:
       +schema: gold
       +materialized: table
+    history:
+      +schema: history
+      +materialized: table

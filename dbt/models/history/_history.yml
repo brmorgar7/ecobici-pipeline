@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: hist_daily_trips
+    columns:
+      - name: trip_date
+        tests: [not_null, unique]
+      - name: trips
+        tests: [not_null]
+
+  - name: hist_station_monthly_flow
+    columns:
+      - name: station_id
+        tests: [not_null]
+      - name: station_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["permanente", "temporal", "sistema"]
+
+  - name: hist_hourly_profile
+    columns:
+      - name: weekday_order
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
