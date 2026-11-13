@@ -10,8 +10,14 @@ typed as (
         nullif(trim(bici), '')                                   as bike_id,
         nullif(trim(estacion_retiro), '')                        as start_station_id,
         nullif(trim(estacion_arribo), '')                        as end_station_id,
-        nullif(upper(nullif(trim(genero_usuario), '')), '?')     as user_gender,
-        try_cast(edad_usuario as integer)                        as user_age,
+        case
+            when upper(trim(genero_usuario)) in ('M', 'F', 'O') then upper(trim(genero_usuario))
+            when trim(genero_usuario) = '?' then 'U'
+        end                                                      as user_gender,
+        case
+            when try_cast(edad_usuario as integer) between 16 and 90
+            then try_cast(edad_usuario as integer)
+        end                                                      as user_age,
         try_strptime(
             trim(fecha_retiro) || ' ' || trim(hora_retiro),
             ['%d/%m/%Y %H:%M:%S', '%Y-%m-%d %H:%M:%S', '%d/%m/%Y %H:%M']
