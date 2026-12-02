@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 
 .PHONY: setup bronze silver-gold all app \
-        download-history spark-bronze spark-silver test p2
+        download-history spark-bronze spark-silver spark-gold test p2
 
 # ===== Setup =====
 setup:
@@ -37,4 +37,4 @@ spark-gold:
 test:
 	$(PY) -m pytest -v
 
-p2: download-history spark-bronze spark-silver spark-gold
+p2: download-history spark-bronze spark-silver spark-gold silver-gold

@@ -73,3 +73,49 @@ origen**. Silver re-particiona por la fecha real del viaje (`start_date`).
 2. **Bronze** lee todo como string, normaliza nombres por posición, agrega
    trazabilidad (`source_file`, `ingested_at`) y no interpreta tipos.
 3. **Silver** castea tipos, parsea fechas, construye la llave y deduplica.
+
+
+
+## 6. Reglas de calidad en silver
+
+Reglas definidas a partir del profiling de silver con DuckDB:
+
+| Regla | Evidencia | Decisión |
+|---|---|---|
+| Género `?` | 936,440 viajes en bronze; es el código de "no especificado" | `?` → `U`; el `NULL` real se mantiene |
+| Género `NULL` | 271 viajes; todos también tienen la edad en null | Se conservan como `NULL`: viajes sin datos de usuario, posiblemente operativos |
+| Edad fuera de rango | Máximo de 162 años; 2,414 viajes con más de 90 | Fuera de 16–90 → `user_age = null`; el viaje se conserva |
+| Duración > 24 h | 1,997 viajes; mediana de 73 h, máximo de ~4 años | A cuarentena (`dq_reason = duracion_mayor_24h`) |
+| Viajes < 1 min | 7,080, ninguno en la misma estación | Se conservan: Ecobici ya filtra los *false starts* |
+| Fechas | 0 errores de parseo en 70M filas con `dd/MM/yyyy HH:mm:ss` | Formato consistente en todas las épocas |
+
+**Reconciliación:** `bronze = silver + cuarentena + duplicados`
+→ 70,032,679 = 70,030,682 + 1,997 + 0.
+
+**Efecto del corte por fecha de llegada (sección 4), confirmado:** silver
+tiene una partición `2022/12` con 22 viajes (salieron en Nochevieja y
+llegaron en enero), y `2026/09` gana 20 viajes que llegaron en octubre.
+
+
+## 7. Estaciones huérfanas
+
+Cruce de los IDs de estación de silver (salidas + llegadas, 2023–2026)
+contra `dim_stations` (catálogo GBFS actual):
+
+- **15 IDs sin match**, 4,307 viajes (**0.003%**).
+- **Temporales de eventos:** `Temporal 1–4`, `Temporal - 2da Sección Bosque
+  Chapultepec`. Aparecen en un solo año.
+- **IDs de sistema/prueba:** `4422222`, `1000`, `CE-642`, `CE-622`,
+  `kiosco100-FallaRTC`.
+
+**Decisión:** se conservan en silver. dbt los etiqueta con `station_type`
+(`permanente` / `temporal` / `sistema`) y el mapa solo muestra `permanente`.
+
+## 8. Deuda técnica
+
+| Tema | Estado actual | Plan |
+|---|---|---|
+| Regla de viaje válido | P1: 1 min–3 h · P2: >0 y ≤24 h | Unificar en P3 |
+| Llave del viaje | P1: MD5 de 3 columnas · P2: SHA-256 de 7 | Unificar en P3 |
+| Dashboard sin tests | Un cambio de API en DuckDB lo rompió sin aviso | Smoke test en CI (P3/P4) |
+| Bug de género en P1 | `?` → null; `accepted_values` no lo detectaba | ✅ Corregido: `?` → `U` + test `not_null` |

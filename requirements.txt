@@ -1,4 +1,4 @@
-duckdb>=1.1
+duckdb>=2.0
 dbt-duckdb>=1.9,<2
 streamlit>=1.40
 duckdb-engine>=0.13
