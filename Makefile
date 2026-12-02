@@ -1,14 +1,20 @@
 PY := .venv/bin/python
 
-.PHONY: setup bronze silver-gold all app \
-        download-history spark-bronze spark-silver spark-gold test p2
+.PHONY: setup lock bronze silver-gold all app \
+        download-history spark-bronze spark-silver spark-gold \
+        test test-fast baseline p2
 
 # ===== Setup =====
+# --frozen: instala EXACTAMENTE lo que dice uv.lock; si el lock no cuadra con
+# pyproject.toml, falla en vez de resolver versiones nuevas por su cuenta.
 setup:
-	uv venv --python 3.12
-	uv pip install -r requirements.txt
+	uv sync --frozen
 
-# ===== P1: DuckDB + dbt =====
+# Úsalo solo cuando cambies dependencias en pyproject.toml (y commitea uv.lock)
+lock:
+	uv lock
+
+# ===== P1: DuckDB + dbt (se retira en la fase 3.3) =====
 bronze:
 	$(PY) ingest/load_bronze.py
 	$(PY) ingest/load_stations.py
@@ -34,7 +40,16 @@ spark-silver:
 spark-gold:
 	$(PY) jobs/gold_trips.py
 
+# ===== Calidad =====
 test:
 	$(PY) -m pytest -v
+
+# Sin los tests que levantan Spark (segundos en vez de ~20 s)
+test-fast:
+	$(PY) -m pytest -v -m "not spark"
+
+# Requisito de entrada de la fase 3.3: congela los números de P1 una sola vez
+baseline:
+	$(PY) scripts/capture_p1_baseline.py
 
 p2: download-history spark-bronze spark-silver spark-gold silver-gold
