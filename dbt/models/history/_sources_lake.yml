@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: lake_gold
+    description: "Tablas gold generadas por Spark (P2), leídas directo desde Parquet"
+    meta:
+      external_location: "../data/lake/gold/{name}/**/*.parquet"
+    tables:
+      - name: daily_trips
+      - name: station_monthly_flow
+      - name: hourly_profile

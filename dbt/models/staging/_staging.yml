@@ -9,11 +9,10 @@ models:
         data_tests: [not_null]
       - name: user_gender
         data_tests:
+          - not_null
           - accepted_values:
               arguments:
-                values: ['M', 'F', 'O']
-              config:
-                severity: warn
+                values: ["M", "F", "O", "U"]
 
   - name: stg_stations
     description: >
