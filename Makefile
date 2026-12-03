@@ -1,12 +1,10 @@
 PY := .venv/bin/python
 
-.PHONY: setup lock bronze silver-gold all app \
-        download-history spark-bronze spark-silver spark-gold \
-        test test-fast baseline p2
+.PHONY: setup lock download-history spark-bronze spark-silver \
+        stations gold pipeline app test test-fast baseline
 
 # ===== Setup =====
-# --frozen: instala EXACTAMENTE lo que dice uv.lock; si el lock no cuadra con
-# pyproject.toml, falla en vez de resolver versiones nuevas por su cuenta.
+# --frozen: instala EXACTAMENTE lo que dice uv.lock
 setup:
 	uv sync --frozen
 
@@ -14,20 +12,7 @@ setup:
 lock:
 	uv lock
 
-# ===== P1: DuckDB + dbt (se retira en la fase 3.3) =====
-bronze:
-	$(PY) ingest/load_bronze.py
-	$(PY) ingest/load_stations.py
-
-silver-gold:
-	.venv/bin/dbt build --project-dir dbt --profiles-dir dbt
-
-all: bronze silver-gold
-
-app:
-	.venv/bin/streamlit run app/streamlit_app.py
-
-# ===== P2: Spark =====
+# ===== Viajes: Spark es dueño de bronze y silver =====
 download-history:
 	$(PY) ingest/download_history.py --since 2023
 
@@ -37,19 +22,29 @@ spark-bronze:
 spark-silver:
 	$(PY) jobs/silver_trips.py
 
-spark-gold:
-	$(PY) jobs/gold_trips.py
+# ===== Estaciones: catálogo del GBFS (API en vivo) =====
+stations:
+	$(PY) ingest/load_stations.py
+
+# ===== dbt es dueño de gold =====
+# Se corre desde la RAÍZ del repo, igual que Spark y la app
+gold:
+	.venv/bin/dbt build --project-dir dbt --profiles-dir dbt
+
+# ===== Punta a punta (el orden lo garantiza esta lista; en la 3.8 lo hará Dagster) =====
+pipeline: download-history spark-bronze spark-silver stations gold
+
+# ===== Consumo =====
+app:
+	.venv/bin/streamlit run app/streamlit_app.py
 
 # ===== Calidad =====
 test:
 	$(PY) -m pytest -v
 
-# Sin los tests que levantan Spark (segundos en vez de ~20 s)
 test-fast:
 	$(PY) -m pytest -v -m "not spark"
 
-# Requisito de entrada de la fase 3.3: congela los números de P1 una sola vez
+# Fase 3.3: foto de P1 (ya tomada; el script se niega a sobrescribirla)
 baseline:
 	$(PY) scripts/capture_p1_baseline.py
-
-p2: download-history spark-bronze spark-silver spark-gold silver-gold
