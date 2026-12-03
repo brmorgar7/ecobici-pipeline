@@ -1,10 +1,10 @@
 version: 2
 models:
   - name: fct_trips
-    description: Un renglón por viaje válido.
+    description: >
+      Un renglón por viaje, todos los meses (vista sobre stg_trips).
+      La unicidad de trip_id se prueba en stg_trips para no recorrer 70M filas dos veces.
     columns:
-      - name: trip_id
-        data_tests: [unique, not_null]
       - name: start_station_id
         data_tests:
           - relationships:
@@ -23,7 +23,9 @@ models:
                 severity: warn
 
   - name: agg_station_hourly
-    description: Flujo neto (llegadas - salidas) por estación, día y hora.
+    description: >
+      Flujo neto (llegadas - salidas) por estación, día y hora.
+      Lo usa el dashboard de inicio; se reemplaza en la fase 3.5.
 
   - name: dim_stations
     description: Catálogo de estaciones (fuente GBFS). Llave station_id = short_name, el ID que usan los viajes.
