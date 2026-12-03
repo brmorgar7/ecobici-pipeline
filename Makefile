@@ -20,7 +20,7 @@ bronze:
 	$(PY) ingest/load_stations.py
 
 silver-gold:
-	cd dbt && ../.venv/bin/dbt build --profiles-dir .
+	.venv/bin/dbt build --project-dir dbt --profiles-dir dbt
 
 all: bronze silver-gold
 
