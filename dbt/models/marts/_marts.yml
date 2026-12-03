@@ -22,6 +22,37 @@ models:
               config:
                 severity: warn
 
+  - name: agg_daily_trips
+    description: >
+      Viajes por día (todos los viajes de silver), duración promedio y mediana,
+      bicis activas, viajes de mujeres y promedio móvil de 7 días.
+    columns:
+      - name: trip_date
+        data_tests: [unique, not_null]
+      - name: trips
+        data_tests: [not_null]
+
+  - name: agg_hourly_profile
+    description: >
+      Viajes promedio por día según año, día de la semana (1 = domingo … 7 = sábado,
+      convención de Spark) y hora.
+    columns:
+      - name: weekday
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+      - name: hour
+        data_tests: [not_null]
+
+  - name: agg_station_monthly_flow
+    description: >
+      Salidas, llegadas y flujo neto (llegadas - salidas) por estación y mes.
+      Las llegadas se cuentan en el mes de inicio del viaje (igual que el gold de Spark).
+    columns:
+      - name: station_id
+        data_tests: [not_null]
+
   - name: agg_station_hourly
     description: >
       Flujo neto (llegadas - salidas) por estación, día y hora.

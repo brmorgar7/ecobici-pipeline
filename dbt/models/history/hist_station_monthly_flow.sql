@@ -1,5 +1,5 @@
 with flow as (
-    select * from {{ source('lake_gold', 'station_monthly_flow') }}
+    select * from {{ ref('agg_station_monthly_flow') }}
 ),
 
 stations as (
