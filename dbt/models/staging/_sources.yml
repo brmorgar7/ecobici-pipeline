@@ -17,4 +17,5 @@ sources:
           Un renglón por viaje íntegro y deduplicado, todos los meses.
           started_at / ended_at en hora local de la CDMX (TIMESTAMP sin zona).
         meta:
-          external_location: "read_parquet('data/lake/silver/trips/*/*/*.parquet', hive_partitioning = true)"
+          external_location: >-
+            read_parquet('{{ env_var("ECOBICI_DATA_DIR") }}/lake/silver/trips/*/*/*.parquet', hive_partitioning = true)

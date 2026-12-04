@@ -1,5 +1,9 @@
 PY := .venv/bin/python
 
+# Ruta ABSOLUTA de la carpeta data/. dbt (y después Dagster y Docker) la leen de aquí.
+# $(CURDIR) es la carpeta donde corre make: la raíz del repo.
+export ECOBICI_DATA_DIR := $(CURDIR)/data
+
 .PHONY: setup lock download-history spark-bronze spark-silver \
         stations gold pipeline app test test-fast baseline
 
@@ -27,7 +31,6 @@ stations:
 	$(PY) ingest/load_stations.py
 
 # ===== dbt es dueño de gold =====
-# Se corre desde la RAÍZ del repo, igual que Spark y la app
 gold:
 	.venv/bin/dbt build --project-dir dbt --profiles-dir dbt
 
@@ -47,4 +50,4 @@ test-fast:
 
 # Fase 3.3: foto de P1 (ya tomada; el script se niega a sobrescribirla)
 baseline:
-	$(PY) scripts/capture_p1_baseline.py
+	$(PY) scripts/capture_p1_baseline.py                   

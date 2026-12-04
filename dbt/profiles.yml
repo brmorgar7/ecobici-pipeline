@@ -3,5 +3,5 @@ ecobici:
   outputs:
     dev:
       type: duckdb
-      path: data/ecobici.duckdb
+      path: "{{ env_var('ECOBICI_DATA_DIR') }}/ecobici.duckdb"
       threads: 4
