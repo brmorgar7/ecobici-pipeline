@@ -18,6 +18,10 @@ dependencies = [
     "pydeck>=0.9,<1",
     "requests>=2.32,<3",
     "beautifulsoup4>=4.12,<5",
+    # ---- Orquestación (fase 3.8) ----
+    "dagster>=1.13,<1.14",        # Dagster cambia rápido: fijamos la versión menor
+    "dagster-webserver>=1.13,<1.14",
+    "dagster-dbt>=0.29,<0.30",    # numeración propia: 0.29 va con dagster 1.13
 ]
 
 [dependency-groups]
