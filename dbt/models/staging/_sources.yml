@@ -1,11 +1,21 @@
 version: 2
+
 sources:
   - name: bronze
     schema: bronze
     tables:
-      - name: trips_raw
-        description: CSV crudos de Ecobici, todo VARCHAR, cargados por ingest/load_bronze.py
       - name: stations_raw
-        description: Catálogo de estaciones del GBFS de Ecobici
+        description: Catálogo de estaciones del GBFS de Ecobici (ingest/load_stations.py)
 
-
+  - name: lake_silver
+    description: >
+      Silver de viajes generado por Spark (jobs/silver_trips.py).
+      Las reglas de integridad viven en ecobici/rules.py.
+    tables:
+      - name: trips
+        description: >
+          Un renglón por viaje íntegro y deduplicado, todos los meses.
+          started_at / ended_at en hora local de la CDMX (TIMESTAMP sin zona).
+        meta:
+          external_location: >-
+            read_parquet('{{ env_var("ECOBICI_DATA_DIR") }}/lake/silver/trips/*/*/*.parquet', hive_partitioning = true)

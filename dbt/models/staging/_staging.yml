@@ -1,15 +1,20 @@
 version: 2
 models:
   - name: stg_trips
-    description: Viajes tipados y deduplicados. is_valid = duración entre 1 min y 3 h.
+    description: >
+      Viajes del silver de Spark (todos los meses), uno por renglón.
+      Llave trip_id = SHA-256 de 7 columnas crudas (ecobici/rules.py).
     columns:
       - name: trip_id
         data_tests: [unique, not_null]
       - name: started_at
+        description: Hora local de la CDMX, sin zona horaria.
         data_tests: [not_null]
       - name: user_gender
+        description: >
+          M, F, O o U (el "?" original). Null si el valor crudo no es reconocible
+          (271 viajes en 2023–2026, verificado con profiling), por eso no lleva not_null.
         data_tests:
-          - not_null
           - accepted_values:
               arguments:
                 values: ["M", "F", "O", "U"]

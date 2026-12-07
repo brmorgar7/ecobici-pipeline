@@ -1,7 +1,7 @@
 select
     year,
     weekday,
-    -- Spark: 1 = domingo … 7 = sábado → reordenamos a 1 = lunes … 7 = domingo
+    -- Convención de Spark: 1 = domingo … 7 = sábado → reordenamos a 1 = lunes … 7 = domingo
     (weekday + 5) % 7 + 1 as weekday_order,
     case weekday
         when 1 then 'Dom' when 2 then 'Lun' when 3 then 'Mar'
@@ -12,4 +12,4 @@ select
     trips,
     n_days,
     avg_trips_per_day
-from {{ source('lake_gold', 'hourly_profile') }}
+from {{ ref('agg_hourly_profile') }}
