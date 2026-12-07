@@ -4,8 +4,16 @@ PY := .venv/bin/python
 # $(CURDIR) es la carpeta donde corre make: la raíz del repo.
 export ECOBICI_DATA_DIR := $(CURDIR)/data
 
+# Los ejecutables del .venv primero en el PATH de los PROCESOS HIJOS: así Dagster encuentra dbt.
+# Ojo: el make de macOS (3.81) no usa este PATH para buscar el primer comando de cada receta,
+# por eso las recetas llevan la ruta completa (.venv/bin/...).
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+
+# Dónde guarda Dagster su historial (corridas, logs, materializaciones)
+export DAGSTER_HOME := $(CURDIR)/.dagster
+
 .PHONY: setup lock download-history spark-bronze spark-silver \
-        stations gold pipeline app test test-fast baseline
+        stations gold pipeline dagster app test test-fast baseline
 
 # ===== Setup =====
 # --frozen: instala EXACTAMENTE lo que dice uv.lock
@@ -34,8 +42,13 @@ stations:
 gold:
 	.venv/bin/dbt build --project-dir dbt --profiles-dir dbt
 
-# ===== Punta a punta (el orden lo garantiza esta lista; en la 3.8 lo hará Dagster) =====
+# ===== Punta a punta a mano (el orden lo garantiza esta lista) =====
 pipeline: download-history spark-bronze spark-silver stations gold
+
+# ===== Orquestación: Dagster (UI en http://localhost:3000) =====
+dagster:
+	mkdir -p .dagster
+	.venv/bin/dagster dev -m ecobici.orchestration.definitions
 
 # ===== Consumo =====
 app:
@@ -50,4 +63,4 @@ test-fast:
 
 # Fase 3.3: foto de P1 (ya tomada; el script se niega a sobrescribirla)
 baseline:
-	$(PY) scripts/capture_p1_baseline.py                   
+	$(PY) scripts/capture_p1_baseline.py
