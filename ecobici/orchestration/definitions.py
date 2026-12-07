@@ -17,7 +17,10 @@ import sys
 from pathlib import Path
 
 import dagster as dg
+import duckdb
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
+
+from ecobici import rules as R
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -61,6 +64,42 @@ def silver_trips(context: dg.AssetExecutionContext) -> None:
     run_script(context, "jobs/silver_trips.py")
 
 
+# ---------- Calidad: checks sobre los assets ----------
+
+def reconcile_silver(data_dir: Path) -> dict:
+    """Cuenta bronze, silver y cuarentena leyendo los Parquet con DuckDB (segundos, sin Spark)."""
+    con = duckdb.connect()
+
+    def count(pattern: str) -> int:
+        return con.execute(f"select count(*) from read_parquet('{data_dir / pattern}')").fetchone()[0]
+
+    n_bronze = count("lake/bronze/trips/*/*/*.parquet")
+    n_silver = count("lake/silver/trips/*/*/*.parquet")
+    n_quarantine = count("lake/quarantine/trips/*.parquet")
+    con.close()
+    return {
+        "bronze": n_bronze,
+        "silver": n_silver,
+        "cuarentena": n_quarantine,
+        "duplicados": n_bronze - n_silver - n_quarantine,
+        "pct_cuarentena": round(100 * n_quarantine / n_bronze, 4),
+    }
+
+
+@dg.asset_check(asset=silver_trips, description=(
+    "Reconciliación bronze = silver + cuarentena + duplicados, "
+    f"con la cuarentena por debajo de {R.MAX_QUARANTINE_PCT} % (ecobici/rules.py)"
+))
+def silver_reconciliation() -> dg.AssetCheckResult:
+    r = reconcile_silver(Path(os.environ["ECOBICI_DATA_DIR"]))
+    passed = (
+        r["silver"] > 0
+        and r["duplicados"] >= 0
+        and r["pct_cuarentena"] <= R.MAX_QUARANTINE_PCT
+    )
+    return dg.AssetCheckResult(passed=passed, metadata=r)
+
+
 # ---------- dbt: gold ----------
 
 @dbt_assets(manifest=dbt_project.manifest_path)
@@ -70,6 +109,7 @@ def ecobici_dbt(context: dg.AssetExecutionContext, dbt: DbtCliResource):
 
 defs = dg.Definitions(
     assets=[landing_csv, stations_raw, bronze_trips, silver_trips, ecobici_dbt],
+    asset_checks=[silver_reconciliation],
     resources={
         "dbt": DbtCliResource(project_dir=dbt_project),
     },

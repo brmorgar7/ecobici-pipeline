@@ -43,3 +43,11 @@ DQ_FECHA_INVALIDA = "fecha_invalida"
 DQ_ESTACION_NULA = "estacion_nula"
 DQ_DURACION_NO_POSITIVA = "duracion_no_positiva"
 DQ_DURACION_MAYOR_24H = "duracion_mayor_24h"
+
+
+
+# ---------- Calidad: umbral de cuarentena (asset check en Dagster) ----------
+# Profiling 2023–2026: peor mes 0.0056 % en cuarentena, promedio 0.0029 %.
+# 0.1 % deja ~18x de margen: solo truena si algo cambia de verdad
+# (por ejemplo, que el portal cambie el formato de fecha y medio mes caiga en cuarentena).
+MAX_QUARANTINE_PCT = 0.1
