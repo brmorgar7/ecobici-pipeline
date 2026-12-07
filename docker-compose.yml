@@ -1,0 +1,32 @@
+# Pipeline de Ecobici en Docker: Dagster (orquestación) + Streamlit (dashboard)
+# Uso:  docker compose up --build     (Ctrl+C para detener)
+
+services:
+  dagster:
+    build: .                       # construye la imagen con el Dockerfile de esta carpeta
+    image: ecobici                 # ...y la llama "ecobici"
+    ports:
+      - "3000:3000"                # puerto de tu Mac : puerto del contenedor
+    volumes:
+      - ./data:/app/data           # los datos viven en tu Mac
+      - dagster_home:/app/.dagster # la memoria de Dagster sobrevive a reinicios
+    # sin "command": usa el CMD del Dockerfile (dagster dev)
+
+  app:
+    image: ecobici                 # la MISMA imagen, otro comando
+    command:
+      - streamlit
+      - run
+      - app/streamlit_app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - dagster                    # arranca después de dagster (que es quien construye la imagen)
+
+volumes:
+  dagster_home:                    # volumen administrado por Docker (no es una carpeta tuya)

@@ -1,0 +1,19 @@
+# Lo que NO se copia a la imagen con `COPY . .`
+
+# Entorno de la Mac (la imagen crea el suyo)
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Datos: llegan por volumen, no dentro de la imagen
+data/
+
+# Estado y artefactos que se regeneran
+.dagster/
+dbt/target/
+dbt/logs/
+logs/
+
+# Git
+.git/
