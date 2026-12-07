@@ -107,9 +107,30 @@ def ecobici_dbt(context: dg.AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build"], context=context).stream()
 
 
+
+# ---------- Automatización: job y schedule ----------
+
+# Un job es una selección de assets que se corren juntos. Aquí: todo el pipeline.
+pipeline_mensual = dg.define_asset_job(
+    name="pipeline_mensual",
+    selection=dg.AssetSelection.all(),
+    description="Pipeline completo: CSV → Spark (bronze, silver) → dbt (gold)",
+)
+
+# El portal publica el CSV de un mes ya entrado el siguiente (el de octubre 2026 ya
+# estaba el 14 de noviembre). Corremos el día 15 a las 3:00 a. m. (hora de la CDMX).
+schedule_mensual = dg.ScheduleDefinition(
+    job=pipeline_mensual,
+    cron_schedule="0 3 15 * *",
+    execution_timezone="America/Mexico_City",
+)
+
+
 defs = dg.Definitions(
     assets=[landing_csv, stations_raw, bronze_trips, silver_trips, ecobici_dbt],
     asset_checks=[silver_reconciliation],
+    jobs=[pipeline_mensual],
+    schedules=[schedule_mensual],
     resources={
         "dbt": DbtCliResource(project_dir=dbt_project),
     },
