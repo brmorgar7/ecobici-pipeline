@@ -22,3 +22,11 @@ logs/
 
 # Dagster: historial local de corridas
 .dagster/
+
+# Terraform: el estado y la carpeta de providers NO van a git
+# (.terraform.lock.hcl SÍ se commitea, como uv.lock)
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
