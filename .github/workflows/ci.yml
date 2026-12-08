@@ -1,0 +1,87 @@
+# CI de Ecobici: en cada push (y en cada PR hacia main) GitHub levanta una
+# máquina Linux limpia, corre pytest y construye la imagen de Docker.
+# Si algo falla, el commit queda marcado con ❌ en GitHub.
+
+name: CI
+
+on:
+  push:                     # cualquier rama
+  pull_request:
+    branches: [main]
+  workflow_dispatch:        # botón "Run workflow" en la pestaña Actions
+
+# Si haces dos push seguidos a la misma rama, cancela la corrida vieja
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Mínimo privilegio: el workflow solo necesita LEER el repo
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------
+  # 1) Tests: Python 3.12 + Java 17 + dependencias exactas de uv.lock
+  # ---------------------------------------------------------------
+  tests:
+    name: pytest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@v7
+
+      - name: Java 17 (Spark lo necesita; misma versión que en la Mac y en Docker)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: uv (misma versión que en la Mac)
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.7"
+          enable-cache: true            # guarda los paquetes descargados entre corridas
+          cache-dependency-glob: uv.lock
+
+      - name: Instalar dependencias (exactamente lo de uv.lock)
+        run: uv sync --frozen --python 3.12
+
+      # `uv run` pone .venv/bin primero en el PATH: así los workers de Spark
+      # usan el MISMO Python que el driver (si no: PYTHON_VERSION_MISMATCH)
+      - name: pytest
+        run: uv run --frozen pytest -v
+
+  # ---------------------------------------------------------------
+  # 2) Docker: la imagen construye y Dagster carga sus definiciones
+  #    (solo corre si los tests pasaron)
+  # ---------------------------------------------------------------
+  docker:
+    name: docker build
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@v7
+
+      - name: Preparar Buildx (el constructor moderno de Docker, con caché)
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir la imagen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false                   # solo construir; publicarla es tarea de CD (4.6)
+          load: true                    # dejarla en el Docker del runner para el smoke test
+          tags: ecobici-pipeline:ci
+          cache-from: type=gha          # reutiliza capas de corridas anteriores
+          cache-to: type=gha,mode=max
+
+      # Smoke test: sin datos, dbt genera su manifest y Dagster valida que
+      # todos los assets, checks, jobs y schedules cargan sin errores
+      - name: Smoke test (dbt parse + dagster definitions validate)
+        run: |
+          docker run --rm ecobici-pipeline:ci sh -c "\
+            dbt parse --project-dir dbt --profiles-dir dbt --quiet && \
+            dagster definitions validate -m ecobici.orchestration.definitions"
