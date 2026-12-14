@@ -1,7 +1,27 @@
 ecobici:
   target: dev
   outputs:
+    # Local (default): lee el lake de tu disco. Es lo que usan make, Dagster y Docker.
     dev:
       type: duckdb
       path: "{{ env_var('ECOBICI_DATA_DIR') }}/ecobici.duckdb"
       threads: 4
+
+    # Fase 4.4: lee el lake desde S3. Se usa con `--target s3` y ECOBICI_LAKE_URI=s3://...
+    # Base de datos APARTE para no pisar tu gold local.
+    s3:
+      type: duckdb
+      path: "{{ env_var('ECOBICI_DATA_DIR') }}/ecobici_s3.duckdb"
+      threads: 4
+      # httpfs: leer archivos por HTTP(S)/S3 · aws: credenciales con el AWS SDK
+      extensions:
+        - httpfs
+        - aws
+      # Igual que en scripts/check_s3_lake.py: DuckDB pide las credenciales al perfil
+      # puente de ~/.aws/config. Aquí no hay llaves, solo el NOMBRE del perfil.
+      secrets:
+        - type: s3
+          provider: credential_chain
+          chain: process
+          profile: "{{ env_var('ECOBICI_AWS_PROFILE', 'ecobici-process') }}"
+          region: us-east-2

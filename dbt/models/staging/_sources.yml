@@ -17,5 +17,8 @@ sources:
           Un renglón por viaje íntegro y deduplicado, todos los meses.
           started_at / ended_at en hora local de la CDMX (TIMESTAMP sin zona).
         meta:
+          # ECOBICI_LAKE_URI decide DÓNDE vive el lake:
+          #   - sin definir → <ECOBICI_DATA_DIR>/lake (tu disco, como siempre)
+          #   - s3://ecobici-lake-XXXX → el bucket de S3 (fase 4.4; usar con --target s3)
           external_location: >-
-            read_parquet('{{ env_var("ECOBICI_DATA_DIR") }}/lake/silver/trips/*/*/*.parquet', hive_partitioning = true)
+            read_parquet('{{ env_var("ECOBICI_LAKE_URI", env_var("ECOBICI_DATA_DIR") ~ "/lake") }}/silver/trips/*/*/*.parquet', hive_partitioning = true)
